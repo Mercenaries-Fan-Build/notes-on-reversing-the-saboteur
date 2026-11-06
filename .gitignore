@@ -54,3 +54,8 @@ _scratch/
 
 # Machine-local paths to installs, prototypes and external tools (see AGENTS.md)
 .sab-local.toml
+
+# corpus_mcp: its npm dependencies, its machine-local overrides, and the LanceDB index it builds
+tools/corpus_mcp/node_modules/
+tools/corpus_mcp/.env
+storage/

@@ -1,0 +1,2 @@
+image_id	platform	ghidra_language	sha256	size	base	build_id	code_image	from_sha256	step
+pc-gog	pc	x86:LE:32:default	628cdbb64a5317fef66d3c2fe87ab063b0c659dfc92f5882b85828f90568e4ef	14834176	0x00400000	-	-	-	-

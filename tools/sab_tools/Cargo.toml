@@ -1,0 +1,15 @@
+[package]
+name = "sab_tools"
+version = "0.1.0"
+edition = "2021"
+description = "The Saboteur (2009) command-line tools: a thin layer over sab_formats"
+
+[[bin]]
+name = "sab_tools"
+path = "src/main.rs"
+
+[dependencies]
+sab_formats = { path = "../sab_formats" }
+
+[profile.release]
+opt-level = 3

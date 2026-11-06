@@ -23,6 +23,8 @@
 //! * [`dtex`]     — DTEX texture record (validated on 12,559 retail textures).
 //! * [`proto2008`] — the June 2008 Xbox 360 prototype's big-endian containers and assets.
 //! * [`xex`]      — the Xbox 360 `XEX2` executable wrapper (the prototype's `.xex` binaries).
+//! * [`pe`]       — PE32 headers and section table: where a VA of the retail `Saboteur.exe` lives.
+//! * [`luac`]     — Lua 5.1 bytecode in the game's dialect (compiled by `mercs2_luac`).
 //!
 //! Each module exposes a pure parser over `&[u8]` plus the structural facts a validator needs.
 
@@ -37,11 +39,13 @@ pub mod gametemplates;
 pub mod gametext;
 pub mod hash;
 pub mod loosefiles;
+pub mod luac;
 pub mod map6;
 pub mod megapack;
 pub mod mesh;
 pub mod names;
 pub mod pcm;
+pub mod pe;
 pub mod pixels;
 pub mod proto2008;
 pub mod sbla;

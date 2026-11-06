@@ -34,6 +34,7 @@ Every tool prints its usage when run with no arguments.
 
 | tool | what it does |
 |---|---|
+| [`sab_tools`](../../tools/sab_tools/README.md) | The consolidated CLI. So far: `lua compile` — Lua source → bytecode the game loads. |
 | [`sab_workshop`](../../tools/sab_workshop/README.md) | **The GUI.** Character/animation viewer (textured, GPU-skinned, orbit camera) plus mod-editor pages for Templates, GameText and Icons. Start here. |
 | [`sab_pack`](../../tools/sab_pack/README.md) | Read and **write** `.megapack` archives. Builds the patch-override packs that mods ship as. |
 | [`sab_dtex`](../../tools/sab_dtex/README.md) | DTEX ⇄ DDS textures, with byte-faithful repack. |
@@ -70,6 +71,9 @@ it is excluded even though it is not on the workflow's explicit skip list)*. Bui
 
 [`format_consolidation.md`](format_consolidation.md) — moving every format reader/writer into
 `sab_formats`; stages, golden outputs, and what is expected to change.
+
+[`mercs2_port_survey.md`](mercs2_port_survey.md) — which Mercenaries 2 tooling ports to The Saboteur,
+as code or as a re-derived idea, with the evidence for each (2026-11-05).
 
 ## Ground rules
 

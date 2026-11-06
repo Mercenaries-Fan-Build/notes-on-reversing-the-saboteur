@@ -42,6 +42,15 @@ Subsystem-by-subsystem catalog of the WildStar/Odin engine, recovered from the c
 string-pinned (43%)**. The single non-existent VA (`FUN_00f22470`, `animation.md`) is FPU-heavy and
 absent from the Ghidra export by design — see `docs/formats/animation_havok65.md`.
 
+**Map VAs in the flat decomp (2026-11-05, PROVEN).** Until then auto-analysis had never created a
+function at 931 of the 1,414 [`pc_symbol_map.tsv`](../../data/symbol_map/pc_symbol_map.tsv) VAs and
+155 of the 898 [`lua_registration_map.tsv`](../../data/lua_registration_map.tsv) `impl_va`s, so they
+were not in the decomp. They are now seeded (`tools/ghidra/CreateFunctions.java`, method and counts
+in [`tools/ghidra/README.md`](../../tools/ghidra/README.md)): the flat decomp (38,031 functions) holds
+1,413 of the 1,414 map VAs and 879 of the 898 `impl_va`s. The other 1 + 19 are `E9 rel32` thunk
+functions, which the flat file skips; each jumps to a flat-decomp function, and all of them are in
+the corpus export (`tools/corpus_mcp`, image `pc-gog`).
+
 > **`sound.md` needs the loudest caveat.** There is **not one** `WSSound*::` assertion string anywhere
 > in the 54 MB decomp (verified: 0 matches), and none of its 22 VAs appear in
 > `data/symbol_map/pc_symbol_map.tsv`. Every `WSSoundManager::` / `WSSoundEmitter::` label there is a

@@ -52,6 +52,15 @@ sab_probe proto2008-audio <Bin360>         sound/Saboteur.pck: banks, HIRC objec
 sab_probe xma2-oracle <Bin360> <ffmpeg> <work> <c|default> [every-nth]
                                            every 2008 media decoded by sab_formats::xma2 and by FFmpeg,
                                            compared sample by sample; docs/formats/xma2_decoder.md
+sab_probe ghidra-seeds <Saboteur.exe> <ghidra_images.tsv> <flat decomp> <pc_symbol_map.tsv> <lua_registration_map.tsv>
+                                           symbol-map and Lua impl VAs the flat decomp lacks, classed by
+                                           their bytes in the exe (TSV on stdout, the seed list of
+                                           tools/ghidra/CreateFunctions.java); tools/ghidra/README.md
+sab_probe ghidra-annotate <pc-gog.functions.jsonl> <ghidra_images.tsv> <pc_symbol_map.tsv> <lua_registration_map.tsv> <create_functions.tsv>
+                                           the corpus annotate file (JSON Lines on stdout) for the
+                                           ExportFunctions.java export; tools/corpus_mcp/README.md
+sab_probe pe-ordinals <exe> <dll>...       the export name of every import the exe takes by ordinal
+                                           (tools/ghidra/pe_import_ordinals.tsv on stdout)
 
 e.g. sab_probe parts "C:/GOG Games/The Saboteur/Global/Dynamic0.megapack" CH_AL_SeanDevlin
 ```

@@ -10,6 +10,9 @@ license = "MIT AND LGPL-2.1-or-later"
 # SGES block decompression and SafeSlice (SGES is byte-identical between the two games,
 # docs/formats/archive_and_models.md).
 mercs2_formats = "5.0"
+# Lua 5.1 bytecode compiler in the game's dialect (float lua_Number, 4-byte size_t); the header it
+# emits is the one on all 321 retail LuaScripts.luap chunks (src/luac.rs).
+mercs2_luac = "1.3"
 # zlib streams inside SBLA sub-packs (DTEX mip payloads, MSHA blobs: raw 78 01 zlib).
 flate2 = "1"
 # Retail `.wem` (Wwise Vorbis) to standard Ogg Vorbis, then to PCM; docs/formats/audio_1kcp.md.

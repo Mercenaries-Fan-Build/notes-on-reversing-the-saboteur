@@ -552,6 +552,43 @@ node by name (`FUN_00708c20`), and dispatches to every match — the C side of `
 > clean, pseudo-index constants are unambiguous). **Inferred** that `FUN_00646460` is
 > `Util.BroadcastFunction`'s implementation — the list-walk-and-filter shape matches, but no string ties it.
 
+### Running our own Lua: the `lua_pcall`-entry seam
+
+The engine's calls into Lua shown above (the `dostring` pair, the pcall wrapper `FUN_016395d0`) reach
+`lua_pcall` (`FUN_00408310`, directly or via the thunk `0x401f90`) with the callee and its arguments
+already pushed. A detour on `0x408310` that runs a queued chunk **before** forwarding the call can
+therefore use the `L` it was handed:
+
+1. `top = lua_gettop(L)` (`0x4011d0`: `(L->top - L->base) >> 3`);
+2. `luaL_loadstring(L, src)` (`0x15fe1a0`, thunk `0x4041b0`), then the original `lua_pcall(L, 0, LUA_MULTRET, 0)`;
+3. read results / the error string with `lua_tolstring(L, i, &len)` (`0x6ac630`);
+4. `lua_settop(L, top)` (`0x4011e0`, a `jmp` into `.secu`; the target of the wrappers `0x6f6980` / `0x6f7290`).
+
+The engine's pushed function and arguments sit below `top` and are untouched, so the forwarded call
+proceeds as if nothing ran. `tools/sab_asi` implements this as its Lua console.
+
+| claim | grade | evidence |
+|---|---|---|
+| The five addresses above are those functions in the GOG exe | **PROVEN** (call sites + bytes) | decomp bodies; first 8 bytes of each read from the GOG exe on 2026-11-05 match `sab_asi`'s `EXPECTED_CODE` |
+| `.secu` code (`luaL_openlib` `0x15fd2d0`, `luaL_loadstring` `0x15fe1a0`) maps to file offset VA − `0x817600`, not the `.text` delta `0x400E00` | **PROVEN** | GOG PE section table: `.secu` RVA `0x011fc000`, raw `0x00de4a00` |
+| A chunk run this way executes in-game without disturbing the engine call | **INFERRED** | not run from this repository; [BodyDrag](https://github.com/rr9889/BodyDrag) (rr9889, third-party) hooks `0x408310` this way in every build and works in game on the GOG exe |
+
+BodyDrag also hooks or calls these GOG addresses. They are recorded here as leads, **not re-derived in
+this repository** — INFERRED from BodyDrag working in game, with its expected bytes as given:
+
+| VA | BodyDrag's name | first 8 bytes it expects |
+|---|---|---|
+| `0x671ae0` | `WSGameCamera::Tick` (`__thiscall(this, float dt)`, returns `this+0x70`); active camera `[0x1321b74]` when `[0x1321b78] >= 1`; FOV `+0xb0`, matrix `+0x70`, RotSpeed `+0x1e8`, PitchSpeed `+0x1ec`, transition count `+0xad4` | `55 8b ec 83 ec 08 89 4d` |
+| `0x590db0` | WSHumanRagdoll update | `55 8b ec 83 e4 f0 64 a1` |
+| `0x4ffa50` | go-ragdoll | `81 ec 84 00 00 00 56 8b` |
+| `0x58ea90` | ragdoll body setter | `55 8b ec 83 e4 f0 8b 81` |
+| `0x575b20` | ragdoll state acquire flag | `8a 44 24 04 88 81 bd 00` |
+| `0xaa8840` | rigid body activate | `51 56 8b f1 8b 8e c8 00` |
+| `0x4997f0` | item in hand | `8b 51 04 57 8b 7a 04 33` |
+| `0x9bbb20` | HUD object | `8b 44 24 04 8b 44 81 34` |
+| `0x770870` / `0x7709f0` / `0x76fa00` / `0x770ee0` | HUD prompt add / update / exists / clear | `56 8b f1 83 be 88 0c 00` / `e9 c6 1a c9 ff 90 56 57` / `8b 54 24 04 83 fa ff 74` / `56 8b 74 24 08 83 fe ff` |
+| `0x401510` | `lua_tonumber(L, idx)` (returns `float` in st0) | `8b 4c 24 08 8b 54 24 04` |
+
 ---
 
 ## 9. Coroutines: present, unused

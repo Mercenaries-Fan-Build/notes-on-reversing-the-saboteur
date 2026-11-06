@@ -48,6 +48,15 @@ Coverage: every subcommand of `sab_pack`, `sab_sbla`, `sab_dtex`, `sab_mesh`, `s
 `sab_havok65`, `sab_probe`, `sab_validator`, `sab_poc` (what can run), the `sab_formats` bins and test
 suite (with and without `retail`), and `sab_workshop`'s test suite and headless modes — 31,750 rows.
 
+**Recorded on the Steam install.** `retail_dir` moved to the GOG install (Wine prefix) on 2026-11-05. Of
+the 174 paths the two installs share, 170 are byte-identical; the four that differ are `Saboteur.exe`
+(Steam is SteamStub-wrapped), `VideoSetup.exe`, `InputTemplates.txt` and **`France/loosefiles_BinPC.pack`**
+(GOG `9e5feddc…6693`, Steam `cf40c19d…9b6a`). The GOG pair is exactly what the GOG 1.3-hotfix installer
+ships (`innoextract` + sha256), so GOG is pristine and the two releases ship different loose-file packs.
+Goldens derived from `loosefiles_BinPC.pack` (GameTemplates, `global.map` / `France.map`, EditNodes,
+loose GameText) were taken from the Steam copy; re-running them against GOG is expected to differ there.
+The `sab_formats` suite (146 unit + 15 `retail` tests) passes on both.
+
 **Determinism.** Identical across both runs except: panic messages (they carry the OS thread id); test
 suites' timing lines (the golden is the sorted test-name/verdict list, `tests.normalized`);
 `sab_probe parts` (label order from HashMap iteration); `sab_workshop --source-info` on the prototype
@@ -99,6 +108,8 @@ chunks with `flag != 0` as stored (all are valid LuaQ).
 
 The user-facing tools — `sab_pack`, `sab_dtex`, `sab_gametemplates`, `sab_mesh`, `sab_skeleton`,
 `sab_havok65`, `sab_animmeta`, `saboteur_audio`, `saboteur_lua`, `sab_map6`, `sab_sbla` — become one
-crate, **`tools/sab_tools`**, a thin command-line layer over `sab_formats`. `sab_workshop` is the UI over
+crate, **`tools/sab_tools`**, a thin command-line layer over `sab_formats`. The crate exists since
+2026-11-05 with one new command, `lua compile` (over `sab_formats::luac`); none of the tools above has
+moved in yet. `sab_workshop` is the UI over
 the same tooling (presentation and editing). Each old tool folder is deleted once its `sab_tools`
 replacement reproduces its goldens (or differs only by a listed fix).

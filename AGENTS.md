@@ -30,7 +30,10 @@ table (e.g. destruction: Mercs 2 `_pristine`/`_ruin` nodes ↔ Saboteur `Pristin
    behavior. Grep it.
    It can also be **regenerated into this repo** (`output/_ghidra_saboteur/`, gitignored) with
    [`tools/ghidra/README.md`](tools/ghidra/README.md) — use the **GOG** exe, never the Steam one. On a
-   machine where you have done that, grep the local copy; it reproduces the same 36,935 entries.
+   machine where you have done that, grep the local copy; a plain regeneration reproduces the same 36,935
+   entries, and one seeded with `CreateFunctions.java` (the symbol-map and Lua-binding VAs Ghidra had not
+   made functions, 2026-11-05) has **38,031**. The same project also feeds the corpus MCP server's
+   `ghidra` source (`pc-gog`, 40,090 functions incl. thunks) and its live `ghidra_*` tools.
    Two caveats worth knowing before you conclude "it isn't there": Ghidra drops some bodies as
    *unreachable blocks* (e.g. the whole `GameText.dlg` record loop in `FUN_0095f370`), and a few
    FPU-heavy functions are absent entirely (`FUN_00f22470`). When the decomp is silent, disassemble
@@ -48,6 +51,10 @@ table (e.g. destruction: Mercs 2 `_pristine`/`_ruin` nodes ↔ Saboteur `Pristin
 ## Conventions
 
 - **Prefer Rust for tooling** (see `tools/saboteur_audio`). Small std-only binaries; document how to run.
+  The one sanctioned exception is **`tools/corpus_mcp`** (Node, adopted whole from the Mercs 2 repo): the
+  LanceDB index behind the `corpus` MCP server (`.mcp.json`). Search it before re-deriving anything;
+  `npm run ingest` in that folder refreshes it and prints every file it did not index, with the reason
+  ([`tools/corpus_mcp/README.md`](tools/corpus_mcp/README.md)).
 - **`tools/sab_formats` is the base library.** Every reader/writer of game bytes lives there (one
   copy per format; it may use `glam` for skeleton/bind maths). It holds **no probes and no CLIs** —
   tests only. Apps and tools consume it; they never carry a private parser, hash, or byte reader.

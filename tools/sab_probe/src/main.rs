@@ -961,9 +961,13 @@ mod albs_keys;
 mod albs_survey;
 mod audio;
 mod editnodes;
+mod function_names;
 mod gametext;
+mod ghidra_annotate;
+mod ghidra_seeds;
 mod hash_names;
 mod megapack_layout;
+mod pe_ordinals;
 mod proto2008_anims;
 mod proto2008_audio;
 mod xma2_oracle;
@@ -1002,6 +1006,18 @@ fn main() {
     }
     if args.len() > 1 && args[1] == "hash-names" {
         hash_names::run(&args[2..]);
+        return;
+    }
+    if args.len() > 1 && args[1] == "ghidra-seeds" {
+        ghidra_seeds::run(&args[2..]);
+        return;
+    }
+    if args.len() > 1 && args[1] == "ghidra-annotate" {
+        ghidra_annotate::run(&args[2..]);
+        return;
+    }
+    if args.len() > 1 && args[1] == "pe-ordinals" {
+        pe_ordinals::run(&args[2..]);
         return;
     }
     if args.len() > 1 && args[1] == "albs-keys" {

@@ -35,13 +35,89 @@ Import + auto-analyze + the post-script export run in one pass (~30–90 min).
 **still exits 0**. Always check the log and the output header, not the exit code.
 
 ## Output
-- `# Saboteur ALL export: 36935 functions` header, then per-function blocks:
+- `# Saboteur ALL export: <N> functions` header, then per-function blocks:
   `==== <name> @0xADDR  size=N  callers=[...] ====` followed by the decompiled C.
-- Last run (2026-10-11, Ghidra 12.1.4, GOG exe above): 36,935 functions, 1 decomp failure, 0 exceptions —
+- First run (2026-10-11, Ghidra 12.1.4, GOG exe above): 36,935 functions, 1 decomp failure, 0 exceptions —
   identical counts to the original Windows export.
+- Last run (2026-11-05, from the saved project after the seeding below): **38,031 functions**, 1 decomp
+  failure, 0 exceptions. Docs citing "36,935 functions" predate it.
 
 Grep this file as the engine oracle (it's authoritative — the exe is unpacked). It is intentionally
 gitignored (too large); regenerate locally.
+
+# Seeding functions analysis missed, and the corpus export
+
+Auto-analysis left 1,105 of the VAs our maps name without a function: 931 of the 1,414
+`data/symbol_map/pc_symbol_map.tsv` VAs and 174 of the 898 `data/lua_registration_map.tsv`
+`impl_va`s were not in the flat decomp of 2026-10-11. The steps below seed them into the saved
+project `output/_ghidra_project/SaboteurGOG` (the GOG exe; `SaboteurPC` beside it is not used),
+regenerate the flat decomp, and write the corpus export pair `tools/corpus_mcp` indexes.
+
+Scripts:
+- `CreateFunctions.java <seeds.tsv> <out.tsv>` — creates a function at every `va` of the seed list.
+  Each seed ends `created`, `existing` (a function already starts there) or `refused` with the
+  reason (inside a function that existed before the run, inside an instruction or data, nothing to
+  disassemble, Ghidra created none); the out TSV has one row per seed. An unreadable or malformed
+  seed list stops it before anything changes. On a `-readOnly` program it is a dry run.
+- `AnalyzeChanges.java` — auto-analyses what the earlier scripts of the run changed.
+- `ExportFunctions.java <imageId> <sha256> <outFile> <ordinalTable>` — every non-external function
+  (thunks included) as JSON Lines: names, block, size, thunk target, callers, call list, decompile.
+  It decompiles in parallel; the thread count is the required `-Dcpu.core.override=<n>`.
+- `CallList.java` — the call list and thunk targets (x86 PE only), shared by `ExportFunctions.java`
+  and `GhidraBridge.java`.
+- `GhidraBridge.java` — the live query server `tools/corpus_mcp/src/ghidra_bridge.js` starts per
+  image (`tools/corpus_mcp/README.md`, "Ghidra bridge").
+- `pe_import_ordinals.tsv` — the export names of the 27 imports `Saboteur.exe` takes by ordinal
+  (23 `WS2_32.DLL`, 4 `XINPUT1_3.DLL`), which Ghidra labels `Ordinal_<n>`. Written by
+  `sab_probe pe-ordinals` from the export directories of the Wine builtin DLLs in the Wine prefix
+  (`ws2_32.dll` sha256 `f7fe6f01…`, `xinput1_3.dll` `22b7cec3…`, both "Wine builtin DLL"; the same
+  files the Mercenaries 2 table was read from).
+
+Run (the env trio as in "macOS" above; `$R` = the checkout, `$GOG` = the GOG exe):
+```
+# 1. the seed list, checked against data/ghidra_images.tsv's sha256
+sab_probe ghidra-seeds "$GOG" data/ghidra_images.tsv output/_ghidra_saboteur/saboteur_all_functions_decomp.txt \
+  data/symbol_map/pc_symbol_map.tsv data/lua_registration_map.tsv > output/_ghidra_seeds/pc-gog.seeds.tsv
+# 2. create + analyse (writable; the run saves the project)
+analyzeHeadless $R/output/_ghidra_project SaboteurGOG -process Saboteur.exe -noanalysis -scriptPath $R/tools/ghidra \
+  -postScript CreateFunctions.java $R/output/_ghidra_seeds/pc-gog.seeds.tsv $R/output/_ghidra_seeds/pc-gog.create_functions.tsv \
+  -postScript AnalyzeChanges.java
+# 3. export + flat decomp (read-only)
+GHIDRA_HEADLESS_MAXMEM=32G GHIDRA_HEADLESS_JAVA_OPTIONS="-Dcpu.core.override=16" \
+analyzeHeadless $R/output/_ghidra_project SaboteurGOG -process Saboteur.exe -readOnly -noanalysis -scriptPath $R/tools/ghidra \
+  -postScript ExportFunctions.java pc-gog <sha256> <scratch>/pc-gog.functions.jsonl $R/tools/ghidra/pe_import_ordinals.tsv \
+  -postScript DecompileSaboteur.java $R/output/_ghidra_saboteur
+# 4. annotate, then move both files into output/_ghidra_exports/ together
+sab_probe ghidra-annotate <scratch>/pc-gog.functions.jsonl data/ghidra_images.tsv data/symbol_map/pc_symbol_map.tsv \
+  data/lua_registration_map.tsv output/_ghidra_seeds/pc-gog.create_functions.tsv > <scratch>/pc-gog.annotate.jsonl
+```
+The ordinal table is regenerated with
+`sab_probe pe-ordinals "$GOG" <prefix>/drive_c/windows/syswow64/ws2_32.dll <prefix>/drive_c/windows/syswow64/xinput1_3.dll > tools/ghidra/pe_import_ordinals.tsv`.
+Once seeded, step 1 on the new flat decomp lists only the 20 seeds that are thunks (the flat decomp
+skips thunks; CreateFunctions reports them `existing`). The seed list, the CreateFunctions TSV and
+the run logs of 2026-11-05 are in `output/_ghidra_seeds/` (gitignored).
+
+Last run (2026-11-05, Ghidra 12.1.4). Every count is PROVEN by the run's log or output file (logs in
+`output/_ghidra_seeds/`), except the 1,085 + 11 split, which is arithmetic over them (closed by the
+export's 2,059 thunks = 2,058 before + the one `E9` seed):
+- **Before** (read-only check of the saved project): 39,282 functions = 289 external + 2,058 thunks
+  + 36,935 others (the flat decomp's count). Of the 1,105 seeds, 19 had a function — all thunks
+  (19 of the 20 `E9 rel32` seeds, all Lua `impl_va`s) — and 1,086 lay in no function at all: Ghidra
+  had never created them (PROVEN, `getFunctionAt` / `getFunctionContaining`).
+- **CreateFunctions**: 1,105 seeds, created 1,086 (0 splitting), existing 19, refused 0,
+  disassembled 30. **AnalyzeChanges**: Stack, Call-Fixup, x86 Function Callee Purge, … over the
+  changed addresses in 1 s; functions 40,368 → 40,379.
+- **ExportFunctions**: 40,090 functions (40,379 − 289 external), 40,089 decompiled, 1 failed, 81 s on
+  16 threads.
+- **DecompileSaboteur**: 38,031 non-thunk functions (36,935 + 1,096: the 1,085 non-thunk seeds and
+  11 functions AnalyzeChanges found), 1 decomp failure.
+- **Coverage** (`ghidra-seeds` on the new flat decomp): symbol map 1,413 of 1,414 VAs in the flat
+  decomp (was 483), Lua `impl_va` 879 of 898 (was 724). The 1 + 19 left are `E9 rel32` thunks —
+  thunk functions, in the export, skipped by the flat file; every one jumps to a flat-decomp
+  function. The 19 Lua ones are `Train.*` bindings, 17 of them jumping into `.secu`
+  (0x01625d80…0x01628770).
+- **ghidra-annotate**: all 1,414 symbol-map VAs and all 898 Lua `impl_va`s are function entries of
+  the export, so no map VA was refused or left over.
 
 # The 2008 Xbox 360 prototype binaries
 
